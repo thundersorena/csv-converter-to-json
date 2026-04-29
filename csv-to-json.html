@@ -1,0 +1,493 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CSV → Structured JSON Converter</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 16px;
+      }
+
+      h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 8px;
+        background: linear-gradient(90deg, #38bdf8, #818cf8);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .subtitle {
+        color: #94a3b8;
+        margin-bottom: 36px;
+        font-size: 0.95rem;
+      }
+
+      .card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 16px;
+        padding: 32px;
+        width: 100%;
+        max-width: 860px;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+      }
+
+      .drop-zone {
+        border: 2px dashed #475569;
+        border-radius: 12px;
+        padding: 48px 24px;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+        position: relative;
+      }
+      .drop-zone:hover,
+      .drop-zone.drag-over {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, 0.05);
+      }
+      .drop-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+      .drop-icon {
+        font-size: 2.5rem;
+        margin-bottom: 12px;
+      }
+      .drop-zone p {
+        color: #94a3b8;
+        font-size: 0.95rem;
+      }
+      .drop-zone span.highlight {
+        color: #38bdf8;
+        font-weight: 600;
+      }
+      #file-name {
+        margin-top: 10px;
+        font-size: 0.85rem;
+        color: #64748b;
+        min-height: 18px;
+      }
+
+      .options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 24px;
+        align-items: center;
+      }
+      .options label {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .options select,
+      .options input[type="text"] {
+        background: #0f172a;
+        border: 1px solid #334155;
+        color: #e2e8f0;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.85rem;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .options select:focus,
+      .options input[type="text"]:focus {
+        border-color: #38bdf8;
+      }
+      .options input[type="text"] {
+        width: 50px;
+        text-align: center;
+      }
+
+      .btn-row {
+        display: flex;
+        gap: 12px;
+        margin-top: 24px;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 10px 24px;
+        border-radius: 8px;
+        border: none;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          opacity 0.2s,
+          transform 0.1s;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      #btn-convert {
+        background: linear-gradient(90deg, #38bdf8, #818cf8);
+        color: #0f172a;
+      }
+      #btn-copy {
+        background: #334155;
+        color: #e2e8f0;
+      }
+      #btn-download {
+        background: #166534;
+        color: #bbf7d0;
+      }
+      #btn-clear {
+        background: #7f1d1d;
+        color: #fecaca;
+        margin-left: auto;
+      }
+
+      #stats {
+        margin-top: 16px;
+        font-size: 0.8rem;
+        color: #64748b;
+        min-height: 18px;
+      }
+
+      .output-label {
+        margin-top: 28px;
+        margin-bottom: 8px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      #output {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 16px;
+        font-family: "Consolas", "Courier New", monospace;
+        font-size: 0.82rem;
+        color: #7dd3fc;
+        line-height: 1.6;
+        white-space: pre;
+        overflow: auto;
+        max-height: 400px;
+        min-height: 80px;
+      }
+
+      #toast {
+        position: fixed;
+        bottom: 28px;
+        left: 50%;
+        transform: translateX(-50%) translateY(80px);
+        background: #1e293b;
+        border: 1px solid #38bdf8;
+        color: #38bdf8;
+        padding: 10px 22px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        font-weight: 500;
+        transition: transform 0.3s ease;
+        pointer-events: none;
+        z-index: 999;
+      }
+      #toast.show {
+        transform: translateX(-50%) translateY(0);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>CSV → JSON Converter</h1>
+    <p class="subtitle">
+      Upload or paste a CSV file and instantly convert it to JSON
+    </p>
+
+    <div class="card">
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept=".csv,text/csv" multiple />
+        <div class="drop-icon">📂</div>
+        <p>
+          <span class="highlight">Click to upload</span> or drag &amp; drop one
+          or more CSV files
+        </p>
+        <div id="file-name"></div>
+      </div>
+
+      <div class="options">
+        <label>
+          Delimiter
+          <input
+            type="text"
+            id="delimiter"
+            value=","
+            maxlength="1"
+            title="Column delimiter character"
+          />
+        </label>
+        <label>
+          Output format
+          <select id="format">
+            <option value="array">Array of objects</option>
+            <option value="pretty">Pretty-printed</option>
+            <option value="compact">Compact (minified)</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" id="trim-spaces" checked />
+          Trim whitespace
+        </label>
+        <label>
+          <input type="checkbox" id="skip-empty" checked />
+          Skip empty rows
+        </label>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row">
+        <button id="btn-convert" disabled>Convert</button>
+        <button id="btn-copy" disabled>Copy JSON</button>
+        <button id="btn-download" disabled>Download .json</button>
+        <button id="btn-clear" disabled>Clear</button>
+      </div>
+
+      <div id="stats"></div>
+
+      <div class="output-label">JSON Output</div>
+      <div id="output">Your JSON will appear here…</div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+      const dropZone = document.getElementById("drop-zone");
+      const fileInput = document.getElementById("file-input");
+      const fileNameEl = document.getElementById("file-name");
+      const output = document.getElementById("output");
+      const statsEl = document.getElementById("stats");
+      const toast = document.getElementById("toast");
+
+      const btnConvert = document.getElementById("btn-convert");
+      const btnCopy = document.getElementById("btn-copy");
+      const btnDownload = document.getElementById("btn-download");
+      const btnClear = document.getElementById("btn-clear");
+
+      let csvFiles = [];
+      let jsonResult = "";
+
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("drag-over");
+      });
+      dropZone.addEventListener("dragleave", () =>
+        dropZone.classList.remove("drag-over"),
+      );
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("drag-over");
+        if (e.dataTransfer.files.length)
+          loadFiles(Array.from(e.dataTransfer.files));
+      });
+
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files.length) loadFiles(Array.from(fileInput.files));
+      });
+
+      function loadFiles(files) {
+        const csvOnly = files.filter(
+          (f) => f.name.endsWith(".csv") || f.type === "text/csv",
+        );
+        if (!csvOnly.length) {
+          showToast("Please select valid .csv file(s)");
+          return;
+        }
+
+        csvFiles = [];
+        jsonResult = "";
+        btnCopy.disabled = true;
+        btnDownload.disabled = true;
+        output.textContent = "Loading files…";
+        statsEl.textContent = "";
+
+        let loaded = 0;
+        csvOnly.forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            csvFiles.push({
+              name: file.name,
+              size: file.size,
+              text: e.target.result,
+            });
+            loaded++;
+            if (loaded === csvOnly.length) {
+              fileNameEl.textContent = csvFiles
+                .map((f) => `📄 ${f.name} (${formatBytes(f.size)})`)
+                .join("  ");
+              btnConvert.disabled = false;
+              btnClear.disabled = false;
+              output.textContent = `${csvFiles.length} file(s) loaded. Click Convert to generate JSON.`;
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      btnConvert.addEventListener("click", () => {
+        if (!csvFiles.length) {
+          showToast("No CSV data loaded");
+          return;
+        }
+
+        const delimiter = document.getElementById("delimiter").value || ",";
+        const trim = document.getElementById("trim-spaces").checked;
+        const skipEmpty = document.getElementById("skip-empty").checked;
+        const format = document.getElementById("format").value;
+
+        try {
+          let combined = [];
+          for (const f of csvFiles) {
+            const rows = csvToJson(f.text, { delimiter, trim, skipEmpty });
+            combined = combined.concat(rows);
+          }
+          jsonResult =
+            format === "compact"
+              ? JSON.stringify(combined)
+              : JSON.stringify(combined, null, 2);
+
+          output.textContent = jsonResult;
+          statsEl.textContent = `✓ ${combined.length} row(s) · ${Object.keys(combined[0] || {}).length} column(s) · ${csvFiles.length} file(s) merged · ${formatBytes(new Blob([jsonResult]).size)}`;
+          btnCopy.disabled = false;
+          btnDownload.disabled = false;
+        } catch (err) {
+          output.textContent = "⚠️ Error: " + err.message;
+          statsEl.textContent = "";
+        }
+      });
+
+      function csvToJson(
+        csv,
+        { delimiter = ",", trim = true, skipEmpty = true } = {},
+      ) {
+        const lines = csv
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n")
+          .split("\n");
+
+        const parseLine = (line) => {
+          const fields = [];
+          let current = "";
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+              if (inQuotes && line[i + 1] === '"') {
+                current += '"';
+                i++;
+              } else {
+                inQuotes = !inQuotes;
+              }
+            } else if (ch === delimiter && !inQuotes) {
+              fields.push(trim ? current.trim() : current);
+              current = "";
+            } else {
+              current += ch;
+            }
+          }
+          fields.push(trim ? current.trim() : current);
+          return fields;
+        };
+
+        if (!lines.length) throw new Error("CSV is empty");
+
+        const headers = parseLine(lines[0]);
+        if (headers.every((h) => h === ""))
+          throw new Error("Could not detect headers in row 1");
+
+        const rows = [];
+        for (let i = 1; i < lines.length; i++) {
+          const line = lines[i];
+          if (skipEmpty && !line.trim()) continue;
+          const values = parseLine(line);
+          const obj = {};
+          headers.forEach((h, idx) => {
+            obj[h] = values[idx] !== undefined ? values[idx] : "";
+          });
+          rows.push(obj);
+        }
+        return rows;
+      }
+
+      btnCopy.addEventListener("click", () => {
+        navigator.clipboard
+          .writeText(jsonResult)
+          .then(() => showToast("Copied to clipboard!"))
+          .catch(() =>
+            showToast("Copy failed — please select and copy manually"),
+          );
+      });
+
+      btnDownload.addEventListener("click", () => {
+        const blob = new Blob([jsonResult], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "output.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Download started!");
+      });
+
+      btnClear.addEventListener("click", () => {
+        csvFiles = [];
+        jsonResult = "";
+        fileInput.value = "";
+        fileNameEl.textContent = "";
+        output.textContent = "Your JSON will appear here…";
+        statsEl.textContent = "";
+        btnConvert.disabled = true;
+        btnCopy.disabled = true;
+        btnDownload.disabled = true;
+        btnClear.disabled = true;
+      });
+
+      let toastTimer;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
+      }
+
+      // ── Helpers ────────────────────────────────────────────────────
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      }
+    </script>
+  </body>
+</html>
