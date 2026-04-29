@@ -13,7 +13,7 @@
         padding: 0;
       }
 
-      /* ── CSS variables (dark = default) ── */
+      
       :root {
         --bg:          #0f172a;
         --card-bg:     #1e293b;
@@ -27,7 +27,7 @@
         --shadow:      rgba(0, 0, 0, 0.4);
       }
 
-      /* ── Light mode overrides ── */
+      
       body.light {
         --bg:          #f1f5f9;
         --card-bg:     #ffffff;
@@ -53,7 +53,7 @@
         transition: background 0.3s, color 0.3s;
       }
 
-      /* ── Top control bar ── */
+    
       .top-bar {
         display: flex;
         gap: 10px;
@@ -284,7 +284,7 @@
   </head>
   <body>
 
-    <!-- ── Theme / language controls ── -->
+   
     <div class="top-bar">
       <button id="btn-lang"  class="ctrl-btn">فارسی</button>
       <button id="btn-theme" class="ctrl-btn">☀️ Light</button>
@@ -296,7 +296,7 @@
     </p>
 
     <div class="card">
-      <!-- Drop zone -->
+
       <div class="drop-zone" id="drop-zone">
         <input type="file" id="file-input" accept=".csv,text/csv" multiple />
         <div class="drop-icon">📂</div>
@@ -307,7 +307,7 @@
         <div id="file-name"></div>
       </div>
 
-      <!-- Options -->
+   
       <div class="options">
         <label>
           <span id="lbl-delimiter">Delimiter</span>
@@ -331,7 +331,7 @@
         </label>
       </div>
 
-      <!-- Buttons -->
+  
       <div class="btn-row">
         <button id="btn-convert"  disabled>Convert</button>
         <button id="btn-copy"     disabled>Copy JSON</button>
@@ -348,13 +348,13 @@
     <div id="toast"></div>
 
     <script>
-      // ── State ─────────────────────────────────────────────────────
+   
       let currentLang = localStorage.getItem("lang")  || "en";
       let isDark       = (localStorage.getItem("theme") || "dark") === "dark";
       let csvFiles  = [];
       let jsonResult = "";
 
-      // ── Translations ──────────────────────────────────────────────
+  
       const translations = {
         en: {
           title:         "CSV → JSON Converter",
@@ -422,13 +422,13 @@
         },
       };
 
-      // ── Translation helper ─────────────────────────────────────────
+     
       function t(key, ...args) {
         const val = translations[currentLang][key];
         return typeof val === "function" ? val(...args) : val;
       }
 
-      // ── Apply all translations to DOM ──────────────────────────────
+     
       function applyTranslations() {
         const lang = translations[currentLang];
         document.documentElement.lang = lang.htmlLang;
@@ -453,14 +453,14 @@
         document.getElementById("btn-lang").textContent       = lang.langBtn;
         document.getElementById("btn-theme").textContent      = isDark ? lang.themeLight : lang.themeDark;
 
-        // Refresh output area only when no converted JSON exists yet
+       
         if (!jsonResult) {
           document.getElementById("output").textContent =
             csvFiles.length > 0 ? lang.filesLoaded(csvFiles.length) : lang.placeholder;
         }
       }
 
-      // ── Theme ──────────────────────────────────────────────────────
+    
       function applyTheme() {
         document.body.classList.toggle("light", !isDark);
         document.getElementById("btn-theme").textContent =
@@ -473,18 +473,18 @@
         localStorage.setItem("theme", isDark ? "dark" : "light");
       });
 
-      // ── Language ───────────────────────────────────────────────────
+   
       document.getElementById("btn-lang").addEventListener("click", () => {
         currentLang = currentLang === "en" ? "fa" : "en";
         localStorage.setItem("lang", currentLang);
         applyTranslations();
       });
 
-      // ── Boot ───────────────────────────────────────────────────────
+   
       applyTheme();
       applyTranslations();
 
-      // ── DOM refs ───────────────────────────────────────────────────
+    
       const dropZone   = document.getElementById("drop-zone");
       const fileInput  = document.getElementById("file-input");
       const fileNameEl = document.getElementById("file-name");
@@ -496,7 +496,7 @@
       const btnDownload = document.getElementById("btn-download");
       const btnClear    = document.getElementById("btn-clear");
 
-      // ── Drag & drop ────────────────────────────────────────────────
+     
       dropZone.addEventListener("dragover", (e) => {
         e.preventDefault();
         dropZone.classList.add("drag-over");
@@ -515,7 +515,7 @@
         if (fileInput.files.length) loadFiles(Array.from(fileInput.files));
       });
 
-      // ── Load files ─────────────────────────────────────────────────
+   
       function loadFiles(files) {
         const csvOnly = files.filter(
           (f) => f.name.endsWith(".csv") || f.type === "text/csv",
@@ -547,7 +547,7 @@
         });
       }
 
-      // ── Convert ────────────────────────────────────────────────────
+    
       btnConvert.addEventListener("click", () => {
         if (!csvFiles.length) { showToast(t("noData")); return; }
 
@@ -579,7 +579,7 @@
         }
       });
 
-      // ── CSV parser ─────────────────────────────────────────────────
+    
       function csvToJson(csv, { delimiter = ",", trim = true, skipEmpty = true } = {}) {
         const lines = csv.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
 
@@ -619,7 +619,7 @@
         return rows;
       }
 
-      // ── Copy ───────────────────────────────────────────────────────
+
       btnCopy.addEventListener("click", () => {
         navigator.clipboard
           .writeText(jsonResult)
@@ -627,7 +627,7 @@
           .catch(() => showToast(t("copyFailed")));
       });
 
-      // ── Download ───────────────────────────────────────────────────
+     
       btnDownload.addEventListener("click", () => {
         const blob = new Blob([jsonResult], { type: "application/json" });
         const url  = URL.createObjectURL(blob);
@@ -637,7 +637,7 @@
         showToast(t("downloaded"));
       });
 
-      // ── Clear ──────────────────────────────────────────────────────
+     
       btnClear.addEventListener("click", () => {
         csvFiles = []; jsonResult = "";
         fileInput.value = ""; fileNameEl.textContent = "";
@@ -647,7 +647,7 @@
           btnDownload.disabled = btnClear.disabled = true;
       });
 
-      // ── Toast ──────────────────────────────────────────────────────
+      
       let toastTimer;
       function showToast(msg) {
         toast.textContent = msg;
@@ -656,7 +656,7 @@
         toastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
       }
 
-      // ── Helpers ────────────────────────────────────────────────────
+     
       function formatBytes(bytes) {
         if (bytes < 1024)        return bytes + " B";
         if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
